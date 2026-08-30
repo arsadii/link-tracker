@@ -9,6 +9,7 @@ import { TimeSeriesChart } from "@/app/(dashboard)/components/TimeSeriesChart";
 import { BreakdownCard } from "@/app/(dashboard)/components/BreakdownCard";
 import { Card } from "@/app/(dashboard)/components/ui/card";
 import { Badge } from "@/app/(dashboard)/components/ui/badge";
+import { QrButton } from "@/app/(dashboard)/components/QrButton";
 
 export default async function DashboardLinkDetailPage({
   params,
@@ -116,6 +117,7 @@ export default async function DashboardLinkDetailPage({
             <h1 className="text-2xl font-semibold tracking-tight text-foreground overflow-wrap-anywhere">/{safeLink.slug}</h1>
             <Badge variant="neutral">{totalClicks} total clicks</Badge>
             <Badge variant="default">/{safeLink.slug}</Badge>
+            <QrButton slug={safeLink.slug} />
           </div>
           <a
             href={safeLink.targetUrl}

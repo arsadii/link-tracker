@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { CopyButton } from "../dashboard/components/CopyButton";
+import { QrButton } from "./QrButton";
 import { EditLinkForm } from "../dashboard/components/EditLinkForm";
 import { DeleteLinkButton } from "../dashboard/components/DeleteLinkButton";
 
@@ -49,6 +50,7 @@ export function LinkCard({ row, detailHref }: { row: Row; detailHref: string }) 
       </div>
       <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border">
         <CopyButton slug={row.slug} />
+        <QrButton slug={row.slug} />
         <EditLinkForm linkId={row.id} initialTargetUrl={row.targetUrl} slug={row.slug} />
         <DeleteLinkButton linkId={row.id} />
       </div>

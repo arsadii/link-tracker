@@ -4,6 +4,7 @@ import { links, clicks } from "@/lib/schema";
 import { eq, sql, count, desc, and, gte } from "drizzle-orm";
 import { CreateLinkForm } from "./components/CreateLinkForm";
 import { CopyButton } from "./components/CopyButton";
+import { QrButton } from "@/app/(dashboard)/components/QrButton";
 import { EditLinkForm } from "./components/EditLinkForm";
 import { DeleteLinkButton } from "./components/DeleteLinkButton";
 import { Pagination } from "./components/Pagination";
@@ -266,6 +267,7 @@ export default async function DashboardPage({
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
+                        <QrButton slug={row.slug} />
                         <EditLinkForm linkId={row.id} initialTargetUrl={row.targetUrl} slug={row.slug} />
                         <DeleteLinkButton linkId={row.id} />
                       </div>
