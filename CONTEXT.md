@@ -1,6 +1,8 @@
 # Affiliate Tracker
 
-Short-link service where authenticated users create branded redirects and track click performance.
+Short-link service useful for affiliate marketing where authenticated Users (marketed as affiliates) create branded redirects and track click performance.
+
+> Affiliate is a marketing synonym for User — not a distinct entity. No affiliate commission or payout model is in scope.
 
 ## Language
 
