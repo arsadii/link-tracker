@@ -7,12 +7,13 @@ import { CopyButton } from "./components/CopyButton";
 import { EditLinkForm } from "./components/EditLinkForm";
 import { DeleteLinkButton } from "./components/DeleteLinkButton";
 import { Pagination } from "./components/Pagination";
+import { StatCard, StatGrid } from "@/app/(dashboard)/components/StatCard";
+import { TimeSeriesChart } from "@/app/(dashboard)/components/TimeSeriesChart";
+import { LinkCard } from "@/app/(dashboard)/components/LinkCard";
 import Link from "next/link";
-import {
-  fillMissingDays,
-  getStartDate,
-  parseDaysParam,
-} from "@/lib/analytics";
+import { fillMissingDays, getStartDate, parseDaysParam } from "@/lib/analytics";
+import { Card } from "@/app/(dashboard)/components/ui/card";
+import { Badge } from "@/app/(dashboard)/components/ui/badge";
 
 export default async function DashboardPage({
   searchParams,
@@ -26,8 +27,6 @@ export default async function DashboardPage({
   const days = parseDaysParam(params.days);
   const limit = 10;
 
-  // Global time-series: clicks per day across all owned Links, isolated by links.userId = session.userId
-  // Use single `now` reference so startDate and fill window are consistent
   const now = new Date();
   const startDate = getStartDate(days, now);
   const rawTimeSeries = await db
@@ -43,10 +42,10 @@ export default async function DashboardPage({
 
   const timeSeries = fillMissingDays(rawTimeSeries, days, now);
   const totalWindowClicks = timeSeries.reduce((a, b) => a + b.clicks, 0);
+  const avgPerDay = days > 0 ? (totalWindowClicks / days).toFixed(1) : "0";
 
   function buildDaysHref(nextDays: number) {
     const p = new URLSearchParams();
-    // preserve all existing search params except days, then set new days
     for (const [k, v] of Object.entries(params as Record<string, string | undefined>)) {
       if (v !== undefined && v !== "" && k !== "days") {
         p.set(k, v);
@@ -63,197 +62,137 @@ export default async function DashboardPage({
     return `/dashboard/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
   }
 
-  // Isolation: count only owned links
-  const totalResult = await db
-    .select({ value: count() })
-    .from(links)
-    .where(eq(links.userId, session.userId));
+  const totalResult = await db.select({ value: count() }).from(links).where(eq(links.userId, session.userId));
   const total = totalResult[0]?.value ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const currentPage = Math.min(page, totalPages);
   const effectiveOffset = (currentPage - 1) * limit;
 
-  // Fetch paginated list with totalClicks via LEFT JOIN + GROUP BY
-  // Use drizzle sql for count aggregation
-  const rows = total === 0
-    ? []
-    : await db
-        .select({
-          id: links.id,
-          slug: links.slug,
-          targetUrl: links.targetUrl,
-          createdAt: links.createdAt,
-          totalClicks: sql<number>`count(${clicks.id})`.mapWith(Number),
-        })
-        .from(links)
-        .leftJoin(clicks, eq(clicks.linkId, links.id))
-        .where(eq(links.userId, session.userId))
-        .groupBy(links.id)
-        .orderBy(desc(links.createdAt))
-        .limit(limit)
-        .offset(effectiveOffset);
+  const rows =
+    total === 0
+      ? []
+      : await db
+          .select({
+            id: links.id,
+            slug: links.slug,
+            targetUrl: links.targetUrl,
+            createdAt: links.createdAt,
+            totalClicks: sql<number>`count(${clicks.id})`.mapWith(Number),
+          })
+          .from(links)
+          .leftJoin(clicks, eq(clicks.linkId, links.id))
+          .where(eq(links.userId, session.userId))
+          .groupBy(links.id)
+          .orderBy(desc(links.createdAt))
+          .limit(limit)
+          .offset(effectiveOffset);
 
   const hasLinks = rows.length > 0;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">Dashboard</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Welcome, authenticated user {session.userId}</p>
+      {/* Header */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dashboard</h1>
+          <Badge variant="default">Cobalt</Badge>
+        </div>
+        <p className="text-sm text-muted">Manage short links and watch click velocity.</p>
       </div>
+
+      {/* Stats */}
+      <StatGrid>
+        <StatCard label="Total links" value={total} hint={`${total === 1 ? "link" : "links"} owned`} />
+        <StatCard
+          label={`Clicks · last ${days}d`}
+          value={totalWindowClicks}
+          hint={`${avgPerDay} per day avg`}
+        />
+        <StatCard label="Window" value={`${days} days`} hint={totalWindowClicks === 0 ? "No clicks yet" : "Clicks per day below"} />
+      </StatGrid>
 
       <CreateLinkForm />
 
-      {/* Global analytics chart – aggregated across all owned Links, isolated by session */}
-      <section
-        aria-label="Global analytics"
-        className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 sm:p-6"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Global Clicks</h2>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Clicks per day across all links · last {days} days · {totalWindowClicks} total
-            </p>
-          </div>
-          <div className="flex items-center gap-1 rounded-md border border-zinc-200 dark:border-zinc-800 p-1 self-start sm:self-auto">
-            <Link
-              href={buildDaysHref(7)}
-              aria-current={days === 7 ? "true" : undefined}
-              className={`rounded px-3 py-1 text-xs font-medium ${
-                days === 7
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              7d
-            </Link>
-            <Link
-              href={buildDaysHref(30)}
-              aria-current={days === 30 ? "true" : undefined}
-              className={`rounded px-3 py-1 text-xs font-medium ${
-                days === 30
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              30d
-            </Link>
-          </div>
-        </div>
-
-        {(() => {
-          const maxClicks = Math.max(...timeSeries.map((p) => p.clicks), 1);
-          return (
-            <>
-              {/* Bar chart - simple flex bars */}
-              <div
-                className="flex items-end gap-[2px] sm:gap-1 h-32 sm:h-36 border-b border-zinc-200 dark:border-zinc-800 pb-2"
-                aria-label={`Clicks per day chart for last ${days} days`}
-              >
-                {timeSeries.map((point) => {
-                  const heightPct = point.clicks === 0 ? 2 : Math.max(4, (point.clicks / maxClicks) * 100);
-                  return (
-                    <div key={point.date} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                      <div
-                        className="w-full rounded-t bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-700 dark:hover:bg-zinc-300 transition-colors"
-                        style={{ height: `${heightPct}%`, minHeight: point.clicks === 0 ? "2px" : "4px" }}
-                        title={`${point.date}: ${point.clicks} clicks`}
-                        aria-label={`${point.date}: ${point.clicks} clicks`}
-                        data-testid={`bar-${point.date}`}
-                      />
-                      <span className="hidden sm:block text-[9px] text-zinc-500 truncate w-full text-center">
-                        {point.date.slice(5)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Table fallback for precise values + a11y */}
-              <div className="mt-4 overflow-x-auto">
-                <table className="min-w-full text-xs">
-                  <thead className="text-zinc-500">
-                    <tr>
-                      <th className="text-left font-medium py-1 pr-4">Date</th>
-                      <th className="text-right font-medium py-1">Clicks</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {timeSeries.map((point) => (
-                      <tr key={point.date} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                        <td className="py-1 pr-4 font-mono text-zinc-700 dark:text-zinc-300">{point.date}</td>
-                        <td className="py-1 text-right font-medium text-zinc-900 dark:text-zinc-100" data-testid={`clicks-${point.date}`}>
-                          {point.clicks}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {totalWindowClicks === 0 && (
-                <p className="mt-4 text-center text-xs text-zinc-500">
-                  No clicks yet — share your short links to start tracking.
-                </p>
-              )}
-            </>
-          );
-        })()}
-      </section>
+      <TimeSeriesChart
+        timeSeries={timeSeries}
+        days={days}
+        totalWindowClicks={totalWindowClicks}
+        buildDaysHref={buildDaysHref}
+        ariaLabel="Global analytics"
+        title="Global Clicks"
+        subtitle={`Clicks per day across all links · last ${days} days · ${totalWindowClicks} total`}
+      />
 
       {total === 0 ? (
-        <div className="rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            You haven&apos;t created any links yet. Create your first short link to start tracking clicks.
-          </p>
-          <p className="mt-2 text-xs text-zinc-500">
-            Your links will appear here with slug, targetUrl, createdAt, and totalClicks.
-          </p>
-        </div>
+        <Card className="p-8 text-center border-dashed">
+          <div className="mx-auto max-w-md space-y-3">
+            <div className="mx-auto size-10 rounded-full bg-accent-soft flex items-center justify-center text-accent">
+              <span aria-hidden>↗</span>
+            </div>
+            <p className="text-sm font-medium text-foreground">No links yet</p>
+            <p className="text-sm text-muted">
+              You haven&apos;t created any links yet. Create your first short link to start tracking clicks.
+            </p>
+            <p className="text-xs text-muted">Your links will appear below with slug, target, created date and total clicks.</p>
+          </div>
+        </Card>
       ) : (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          {/* Desktop table */}
+          <div className="hidden lg:block overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface shadow-sm">
             <table className="min-w-full text-sm">
-              <thead className="bg-zinc-50 dark:bg-zinc-900 text-left text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              <thead className="bg-background text-left text-xs font-medium text-muted">
                 <tr>
-                  <th className="px-4 py-3">Slug</th>
-                  <th className="px-4 py-3">Target URL</th>
-                  <th className="px-4 py-3">Created At</th>
-                  <th className="px-4 py-3">Total Clicks</th>
-                  <th className="px-4 py-3">ShortUrl</th>
-                  <th className="px-4 py-3">Actions</th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Slug
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Target URL
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Created
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Clicks
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Short URL
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Actions
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <tbody className="divide-y divide-border/60">
                 {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">
-                      <Link href={buildDetailHref(row.slug)} className="hover:underline">
+                  <tr key={row.id} className="hover:bg-background">
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
+                      <Link href={buildDetailHref(row.slug)} className="hover:text-accent hover:underline overflow-wrap-anywhere">
                         /{row.slug}
                       </Link>
                       <a
                         href={`/${row.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ml-2 text-[10px] text-zinc-500 hover:text-zinc-700 dark:text-zinc-400"
+                        className="ml-2 inline-flex size-6 items-center justify-center rounded-full border border-border bg-background text-[10px] text-muted hover:text-foreground hover:border-accent"
                         title={`Open short URL /${row.slug}`}
                         aria-label={`Open short URL /${row.slug}`}
                       >
                         ↗
                       </a>
                     </td>
-                    <td className="px-4 py-3 max-w-xs truncate text-xs text-zinc-600 dark:text-zinc-400" title={row.targetUrl}>
+                    <td className="px-4 py-3 max-w-[260px] truncate text-xs text-muted" title={row.targetUrl}>
                       {row.targetUrl}
                     </td>
-                    <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
-                      {new Date(row.createdAt).toLocaleDateString()}
+                    <td className="px-4 py-3 text-xs text-muted">{new Date(row.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3">
+                      <Badge variant="neutral">{row.totalClicks}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-xs font-medium">{row.totalClicks}</td>
                     <td className="px-4 py-3">
                       <CopyButton slug={row.slug} />
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <EditLinkForm linkId={row.id} initialTargetUrl={row.targetUrl} slug={row.slug} />
                         <DeleteLinkButton linkId={row.id} />
                       </div>
@@ -264,9 +203,16 @@ export default async function DashboardPage({
             </table>
           </div>
 
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Page {currentPage} of {totalPages} · {total} link{total !== 1 ? "s" : ""}
+          {/* Mobile cards */}
+          <div className="grid gap-3 lg:hidden">
+            {rows.map((row) => (
+              <LinkCard key={row.id} row={row} detailHref={buildDetailHref(row.slug)} />
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-xs text-muted">
+              Page {currentPage} of {totalPages} · {total} {total === 1 ? "link" : "links"}
             </p>
             <Pagination currentPage={currentPage} totalPages={totalPages} searchParams={params as Record<string, string | undefined>} />
           </div>
@@ -274,12 +220,12 @@ export default async function DashboardPage({
       )}
 
       {total > 0 && !hasLinks && (
-        <div className="rounded-lg border border-dashed p-8 text-center">
-          <p className="text-sm">No links on this page.</p>
-          <Link href="?page=1" className="text-xs underline">
+        <Card className="p-8 text-center border-dashed">
+          <p className="text-sm text-foreground">No links on this page.</p>
+          <Link href="?page=1" className="text-xs text-accent underline">
             Go to first page
           </Link>
-        </div>
+        </Card>
       )}
     </div>
   );
