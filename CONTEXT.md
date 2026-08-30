@@ -42,3 +42,7 @@ _Avoid_: platform, form factor
 **Browser**:
 The visitor browser family for a `Click`: `browser` (`chrome|firefox|safari|edge|opera|samsung|other`), `browserVersion`, and raw `userAgent` truncated to 500 chars; `other` when unrecognized and `bot` forces `isBot=true`.
 _Avoid_: user agent, UA, client
+
+**QrCode**:
+A scannable encoding of a `Link`'s `ShortUrl` (not `TargetUrl`). Derived on-demand per `Link` — not persisted — and exported as transparent `PNG` or `SVG` for download.
+_Avoid_: barcode, qr image, qr
