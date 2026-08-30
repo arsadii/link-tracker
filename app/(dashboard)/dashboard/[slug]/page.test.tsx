@@ -121,12 +121,12 @@ describe("Dashboard per-link detail page [slug]/page.tsx", () => {
     });
     render(element);
 
-    // slug and targetUrl visible
-    expect(screen.getByText(/\/promo/i)).toBeInTheDocument();
-    expect(screen.getByText("https://example.com/landing")).toBeInTheDocument();
+    // slug and targetUrl visible (multiple occurrences now: header + badge + open link)
+    expect(screen.getAllByText(/\/promo/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/https:\/\/example\.com\/landing/)).toBeInTheDocument();
     // totalClicks
     expect(screen.getByText(/Total Clicks:/i)).toBeInTheDocument();
-    expect(screen.getByText(/42/)).toBeInTheDocument();
+    expect(screen.getByText(/Total Clicks:/i).textContent).toMatch(/42/);
     // toggle links exist
     expect(screen.getByText("7d")).toBeInTheDocument();
     expect(screen.getByText("30d")).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe("Dashboard per-link detail page [slug]/page.tsx", () => {
         searchParams: Promise.resolve({}),
       });
       const { unmount } = render(element);
-      expect(screen.getByText(/\/promo/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/\/promo/i).length).toBeGreaterThanOrEqual(1);
       unmount();
       vi.clearAllMocks();
       mocks.mockVerifySession.mockResolvedValue({ userId: "user-1", isAuth: true });

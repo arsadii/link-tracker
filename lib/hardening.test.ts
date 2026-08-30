@@ -64,7 +64,8 @@ describe("07 polish hardening – file content verification", () => {
 
   it("DeleteLinkButton shows inline error and confirm", () => {
     const content = read("app/(dashboard)/dashboard/components/DeleteLinkButton.tsx");
-    expect(content).toContain("confirm");
+    // Modern dialog replaces native confirm() — accept either pattern
+    expect(content).toMatch(/confirm|Dialog/);
     expect(content).toContain("message");
     expect(content).toContain("Failed to delete");
   });
@@ -96,10 +97,12 @@ describe("07 polish hardening – file content verification", () => {
 
   it("Dashboard detail page has honest empty state and lower() isolation", () => {
     const content = read("app/(dashboard)/dashboard/[slug]/page.tsx");
+    const chartContent = read("app/(dashboard)/components/TimeSeriesChart.tsx");
     expect(content).toContain("lower(${links.slug}) = lower(");
     expect(content).toContain("eq(links.userId, session.userId)");
     expect(content).toContain("notFound()");
-    expect(content).toContain("No clicks yet for this link");
+    // Empty state now lives in shared TimeSeriesChart — check either file
+    expect(content + chartContent).toContain("No clicks yet");
     expect(content).toContain("fillMissingDays");
     expect(content).not.toContain("mock");
   });

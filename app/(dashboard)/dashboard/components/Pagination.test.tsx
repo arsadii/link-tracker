@@ -13,7 +13,7 @@ describe("Pagination hardening – clamp & Prev/Next disabled at bounds", () => 
     const prev = screen.getByText("Prev").closest("a") as HTMLAnchorElement;
     expect(prev.getAttribute("aria-disabled")).toBe("true");
     expect(prev.className).toContain("pointer-events-none");
-    expect(prev.className).toContain("text-zinc-400");
+    expect(prev.className).toMatch(/text-muted|text-zinc-400/);
     // href should stay at page 1 (clamped)
     expect(prev.getAttribute("href")).toContain("page=1");
   });
@@ -57,7 +57,7 @@ describe("Pagination hardening – clamp & Prev/Next disabled at bounds", () => 
     render(<Pagination currentPage={2} totalPages={3} searchParams={{}} />);
     const current = screen.getByText("2").closest("a") as HTMLAnchorElement;
     expect(current.getAttribute("aria-current")).toBe("page");
-    expect(current.className).toContain("bg-zinc-900");
+    expect(current.className).toMatch(/bg-zinc-900|bg-accent/);
   });
 
   it("clamps displayed pagination window to 7 pages when totalPages > 7", () => {
