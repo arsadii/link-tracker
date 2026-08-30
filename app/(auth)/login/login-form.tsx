@@ -10,7 +10,7 @@ export function LoginForm() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <label htmlFor="email" className="block text-sm font-medium text-foreground">
           Email
         </label>
         <input
@@ -18,19 +18,19 @@ export function LoginForm() {
           name="email"
           type="email"
           required
-          className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
+          className="mt-1 block w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-[var(--focus)]"
           placeholder="you@example.com"
           aria-describedby="email-error"
         />
         {state?.errors?.email && (
-          <p id="email-error" className="mt-1 text-sm text-red-600">
+          <p id="email-error" className="mt-1 text-sm text-danger">
             {state.errors.email[0]}
           </p>
         )}
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <label htmlFor="password" className="block text-sm font-medium text-foreground">
           Password
         </label>
         <input
@@ -38,19 +38,19 @@ export function LoginForm() {
           name="password"
           type="password"
           required
-          className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
+          className="mt-1 block w-full rounded-[var(--radius-control)] border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-[var(--focus)]"
           placeholder="••••••••"
           aria-describedby="password-error"
         />
         {state?.errors?.password && (
-          <p id="password-error" className="mt-1 text-sm text-red-600">
+          <p id="password-error" className="mt-1 text-sm text-danger">
             {state.errors.password[0]}
           </p>
         )}
       </div>
 
       {state?.message && (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {state.message}
         </p>
       )}
@@ -58,14 +58,14 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-md bg-zinc-900 dark:bg-zinc-100 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {pending ? "Logging in..." : "Log in"}
       </button>
 
-      <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-center text-sm text-muted">
         Don&apos;t have an account?{" "}
-        <Link href="/signup" className="font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4">
+        <Link href="/signup" className="font-medium text-foreground underline underline-offset-4 hover:text-accent">
           Sign up
         </Link>
       </p>
