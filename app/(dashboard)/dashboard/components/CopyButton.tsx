@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/app/(dashboard)/components/ui/button";
 
 export function CopyButton({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
@@ -12,7 +13,6 @@ export function CopyButton({ slug }: { slug: string }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // fallback
       const el = document.createElement("textarea");
       el.value = shortUrl;
       document.body.appendChild(el);
@@ -25,12 +25,15 @@ export function CopyButton({ slug }: { slug: string }) {
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant={copied ? "primary" : "secondary"}
+      size="sm"
       onClick={handleCopy}
-      className="rounded-md border border-zinc-200 dark:border-zinc-700 px-2 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+      aria-live="polite"
+      className="min-w-[110px]"
     >
       {copied ? "Copied!" : "Copy ShortUrl"}
-    </button>
+    </Button>
   );
 }

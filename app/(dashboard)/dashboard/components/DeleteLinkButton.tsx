@@ -2,18 +2,18 @@
 
 import { deleteLink } from "@/app/(dashboard)/dashboard/actions";
 import { useState, useTransition } from "react";
+import { Button } from "@/app/(dashboard)/components/ui/button";
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/app/(dashboard)/components/ui/dialog";
 
 export function DeleteLinkButton({ linkId }: { linkId: string }) {
   const [isPending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   function handleDelete() {
-    if (!confirm("Delete this link? Associated clicks will be removed. This cannot be undone.")) return;
     startTransition(async () => {
       const result = await deleteLink(linkId);
       if (result.success) {
-        // revalidation handled server-side; page will refresh on next navigation
-        // force reload to reflect deletion quickly
         window.location.reload();
       } else {
         setMessage(result.message ?? "Failed to delete");
@@ -22,16 +22,29 @@ export function DeleteLinkButton({ linkId }: { linkId: string }) {
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={isPending}
-        className="rounded-md border border-red-200 dark:border-red-900 px-2 py-1 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-50"
-      >
+    <>
+      <Button type="button" variant="danger" size="sm" onClick={() => setOpen(true)} disabled={isPending}>
         {isPending ? "Deleting..." : "Delete"}
-      </button>
-      {message && <span className="text-xs text-red-600">{message}</span>}
-    </div>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogHeader>
+          <DialogTitle>Delete this link?</DialogTitle>
+          <DialogDescription>Associated clicks will be removed. This cannot be undone.</DialogDescription>
+        </DialogHeader>
+        {message && (
+          <p className="text-xs text-danger" role="alert">
+            {message}
+          </p>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button type="button" variant="danger" size="sm" onClick={handleDelete} loading={isPending}>
+            Delete
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </>
   );
 }
