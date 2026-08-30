@@ -105,3 +105,31 @@ export function fillMissingDays(
     clicks: map.get(date) ?? 0,
   }));
 }
+
+export type BreakdownRow = {
+  key: string | null;
+  count: number | string;
+};
+
+export type BreakdownPoint = {
+  key: string;
+  count: number;
+};
+
+/**
+ * Aggregate Top-N breakdown rows. Handles NULL → "Unknown", string counts, sums duplicates.
+ * For social `direct` is preserved; for geo/device/browser NULL becomes "Unknown".
+ */
+export function aggregateTopN(rows: BreakdownRow[], limit = 10): BreakdownPoint[] {
+  const map = new Map<string, number>();
+  for (const row of rows) {
+    const key = row.key == null || String(row.key).trim() === "" ? "Unknown" : String(row.key).trim();
+    const count = Number(row.count);
+    const safe = Number.isFinite(count) ? count : 0;
+    map.set(key, (map.get(key) ?? 0) + safe);
+  }
+  const sorted = [...map.entries()]
+    .map(([key, count]) => ({ key, count }))
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  return sorted.slice(0, limit);
+}

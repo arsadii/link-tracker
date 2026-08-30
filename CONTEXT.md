@@ -24,5 +24,21 @@ _Avoid_: destination, longUrl
 The absolute public address of a `Link`: `https://<origin>/{slug}`.
 
 **Click**:
-A persisted analytics row per redirect visit. `Click { linkId, slug (denormalized), timestamp }`.
+A persisted analytics row per redirect visit. `Click { linkId, slug (denormalized), timestamp, country?, region?, city?, latitude?, longitude?, referer?, source, utmSource?, utmMedium?, utmCampaign?, deviceType, browser, browserVersion?, os?, osVersion?, isBot, userAgent? }` where `source ∈ {instagram, tiktok, facebook, x, youtube, linkedin, whatsapp, telegram, direct, other}`, `deviceType ∈ {mobile, desktop, tablet, bot}`, `browser ∈ {chrome, firefox, safari, edge, opera, samsung, other}`; `?` fields are `NULL` when unknown (pre-enrichment clicks or header absent).
 _Avoid_: hit, visit
+
+**Geo**:
+The city-level location attached to a `Click`: `country` (ISO code), `region`, `city`, `latitude`, `longitude`; all nullable, `NULL` means unknown.
+_Avoid_: ip location, geolocation, geoip
+
+**Social Source**:
+The canonical traffic origin for a `Click`: `source` resolved by normalized `utm_source` override then `referer` host map, with raw `referer` and `utmSource`, `utmMedium`, `utmCampaign` preserved. `direct` when both absent, `other` when unrecognized.
+_Avoid_: channel, referrer, utm
+
+**Device**:
+The visitor form factor for a `Click`: `deviceType` (`mobile|desktop|tablet|bot`), `os`, `osVersion`, and `isBot` flag derived from `User-Agent` via `ua-parser-js`.
+_Avoid_: platform, form factor
+
+**Browser**:
+The visitor browser family for a `Click`: `browser` (`chrome|firefox|safari|edge|opera|samsung|other`), `browserVersion`, and raw `userAgent` truncated to 500 chars; `other` when unrecognized and `bot` forces `isBot=true`.
+_Avoid_: user agent, UA, client

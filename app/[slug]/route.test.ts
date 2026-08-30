@@ -215,4 +215,75 @@ describe("GET /{slug} hot path", () => {
     expect(res2.status).toBe(302);
     expect(mocks.mockInsert).toHaveBeenCalledTimes(1);
   });
+
+  it("enriches geo from x-vercel-ip headers (city decoded)", async () => {
+    const { GET } = await import("./route");
+    const req = new NextRequest("http://localhost:3000/promo");
+    req.headers.set("x-vercel-ip-city", "Jakarta%20Selatan");
+    req.headers.set("x-vercel-ip-country", "ID");
+    req.headers.set("x-vercel-ip-country-region", "JK");
+    req.headers.set("x-vercel-ip-latitude", "-6.2");
+    req.headers.set("x-vercel-ip-longitude", "106.8");
+    const res = await GET(req, { params: Promise.resolve({ slug: "promo" }) });
+    expect(res.status).toBe(302);
+    const valuesArg = (mocks.mockValues.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(valuesArg.city).toBe("Jakarta Selatan");
+    expect(valuesArg.country).toBe("ID");
+    expect(valuesArg.region).toBe("JK");
+    expect(valuesArg.latitude).toBe("-6.2");
+    expect(valuesArg.longitude).toBe("106.8");
+  });
+
+  it("enriches social source via utm_source overriding referer", async () => {
+    const { GET } = await import("./route");
+    const req = new NextRequest("http://localhost:3000/promo?utm_source=instagram");
+    req.headers.set("referer", "https://tiktok.com/@user/video/123");
+    const res = await GET(req, { params: Promise.resolve({ slug: "promo" }) });
+    expect(res.status).toBe(302);
+    const valuesArg = (mocks.mockValues.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(valuesArg.source).toBe("instagram");
+    expect(valuesArg.utmSource).toBe("instagram");
+    expect(valuesArg.referer).toBe("https://tiktok.com/@user/video/123");
+  });
+
+  it("falls back to referer when utm missing, and direct when both missing", async () => {
+    const { GET } = await import("./route");
+    const req1 = new NextRequest("http://localhost:3000/promo");
+    req1.headers.set("referer", "https://www.instagram.com/p/123");
+    const res1 = await GET(req1, { params: Promise.resolve({ slug: "promo" }) });
+    expect(res1.status).toBe(302);
+    expect((mocks.mockValues.mock.calls[0] as unknown[])[0] as Record<string, unknown>).toMatchObject({ source: "instagram" });
+    vi.clearAllMocks();
+    mocks.mockLimit.mockResolvedValue([knownLink as unknown as Record<string, unknown>]);
+    const req2 = new NextRequest("http://localhost:3000/promo");
+    const res2 = await GET(req2, { params: Promise.resolve({ slug: "promo" }) });
+    expect(res2.status).toBe(302);
+    expect((mocks.mockValues.mock.calls[0] as unknown[])[0] as Record<string, unknown>).toMatchObject({ source: "direct" });
+  });
+
+  it("enriches device/browser from User-Agent and truncates long UA", async () => {
+    const { GET } = await import("./route");
+    const ua =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1";
+    const req = new NextRequest("http://localhost:3000/promo");
+    req.headers.set("user-agent", ua);
+    const res = await GET(req, { params: Promise.resolve({ slug: "promo" }) });
+    expect(res.status).toBe(302);
+    const valuesArg = (mocks.mockValues.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(valuesArg.deviceType).toBe("mobile");
+    expect(valuesArg.browser).toBe("safari");
+    expect(valuesArg.userAgent).toBe(ua.slice(0, 500));
+    expect(valuesArg.isBot).toBe(false);
+  });
+
+  it("detects bot via User-Agent", async () => {
+    const { GET } = await import("./route");
+    const req = new NextRequest("http://localhost:3000/promo");
+    req.headers.set("user-agent", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)");
+    const res = await GET(req, { params: Promise.resolve({ slug: "promo" }) });
+    expect(res.status).toBe(302);
+    const valuesArg = (mocks.mockValues.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(valuesArg.deviceType).toBe("bot");
+    expect(valuesArg.isBot).toBe(true);
+  });
 });

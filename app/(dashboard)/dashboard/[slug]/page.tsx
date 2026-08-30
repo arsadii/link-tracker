@@ -4,8 +4,9 @@ import { links, clicks } from "@/lib/schema";
 import { eq, sql, count, and, gte } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { fillMissingDays, getStartDate, parseDaysParam } from "@/lib/analytics";
+import { fillMissingDays, getStartDate, parseDaysParam, aggregateTopN } from "@/lib/analytics";
 import { TimeSeriesChart } from "@/app/(dashboard)/components/TimeSeriesChart";
+import { BreakdownCard } from "@/app/(dashboard)/components/BreakdownCard";
 import { Card } from "@/app/(dashboard)/components/ui/card";
 import { Badge } from "@/app/(dashboard)/components/ui/badge";
 
@@ -50,6 +51,42 @@ export default async function DashboardLinkDetailPage({
 
   const timeSeries = fillMissingDays(rawTimeSeries, days, now);
   const totalWindowClicks = timeSeries.reduce((a, b) => a + b.clicks, 0);
+
+  const [rawCities, rawSources, rawDevices, rawBrowsers] = await Promise.all([
+    db
+      .select({ key: clicks.city, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .where(and(eq(clicks.linkId, safeLink.id), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.city)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+    db
+      .select({ key: clicks.source, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .where(and(eq(clicks.linkId, safeLink.id), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.source)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+    db
+      .select({ key: clicks.deviceType, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .where(and(eq(clicks.linkId, safeLink.id), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.deviceType)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+    db
+      .select({ key: clicks.browser, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .where(and(eq(clicks.linkId, safeLink.id), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.browser)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+  ]);
+
+  const topCities = aggregateTopN(rawCities as { key: string | null; count: number }[], 10);
+  const topSources = aggregateTopN(rawSources as { key: string | null; count: number }[], 10);
+  const topDevices = aggregateTopN(rawDevices as { key: string | null; count: number }[], 10);
+  const topBrowsers = aggregateTopN(rawBrowsers as { key: string | null; count: number }[], 10);
 
   function buildDaysHref(nextDays: number) {
     const p = new URLSearchParams();
@@ -117,6 +154,37 @@ export default async function DashboardLinkDetailPage({
         title="Clicks per day"
         subtitle={`Clicks per day for this link · last ${days} days · ${totalWindowClicks} total`}
       />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <BreakdownCard
+          title="Top Cities"
+          description={`City breakdown · last ${days} days`}
+          rows={topCities}
+          emptyLabel="No city data yet — share your links to start tracking."
+          testIdPrefix="city-detail"
+        />
+        <BreakdownCard
+          title="Top Social Sources"
+          description={`Social source · last ${days} days`}
+          rows={topSources}
+          emptyLabel="No source data yet."
+          testIdPrefix="source-detail"
+        />
+        <BreakdownCard
+          title="Devices"
+          description={`Device split · last ${days} days`}
+          rows={topDevices}
+          emptyLabel="No device data yet."
+          testIdPrefix="device-detail"
+        />
+        <BreakdownCard
+          title="Browsers"
+          description={`Browser split · last ${days} days`}
+          rows={topBrowsers}
+          emptyLabel="No browser data yet."
+          testIdPrefix="browser-detail"
+        />
+      </div>
     </div>
   );
 }

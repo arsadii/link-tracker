@@ -33,13 +33,19 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-// Helper to setup three sequential selects for owned link case
+// Helper to setup sequential selects for owned link case (3 original + 4 breakdowns)
 function mockOwnedLink(opts: {
   link: Record<string, unknown>;
   total: number;
   series: Array<{ day: string; clicks: number | string }>;
+  breakdowns?: {
+    cities?: Array<{ key: string | null; count: number }>;
+    sources?: Array<{ key: string | null; count: number }>;
+    devices?: Array<{ key: string | null; count: number }>;
+    browsers?: Array<{ key: string | null; count: number }>;
+  };
 }) {
-  const { link, total, series } = opts;
+  const { link, total, series, breakdowns } = opts;
   // 1st: link lookup => from.where.limit resolves to [link]
   mocks.mockSelect.mockImplementationOnce(() => ({
     from: () => ({
@@ -64,6 +70,37 @@ function mockOwnedLink(opts: {
       }),
     }),
   }));
+  // 4th-7th: breakdowns (cities, sources, devices, browsers) — each groupBy.orderBy.limit
+  const emptyRows: Array<{ key: string | null; count: number }> = [];
+  const b = breakdowns ?? {};
+  const breakdownData: Array<Array<{ key: string | null; count: number }>> = [
+    b.cities ?? emptyRows,
+    b.sources ?? emptyRows,
+    b.devices ?? emptyRows,
+    b.browsers ?? emptyRows,
+  ];
+  for (const rows of breakdownData) {
+    mocks.mockSelect.mockImplementationOnce(() => ({
+      from: () => ({
+        innerJoin: () => ({
+          where: () => ({
+            groupBy: () => ({
+              orderBy: () => ({
+                limit: () => Promise.resolve(rows),
+              }),
+            }),
+          }),
+        }),
+        where: () => ({
+          groupBy: () => ({
+            orderBy: () => ({
+              limit: () => Promise.resolve(rows),
+            }),
+          }),
+        }),
+      }),
+    }));
+  }
 }
 
 function mockLinkNotFound() {

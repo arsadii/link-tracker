@@ -11,9 +11,10 @@ import { StatCard, StatGrid } from "@/app/(dashboard)/components/StatCard";
 import { TimeSeriesChart } from "@/app/(dashboard)/components/TimeSeriesChart";
 import { LinkCard } from "@/app/(dashboard)/components/LinkCard";
 import Link from "next/link";
-import { fillMissingDays, getStartDate, parseDaysParam } from "@/lib/analytics";
+import { fillMissingDays, getStartDate, parseDaysParam, aggregateTopN } from "@/lib/analytics";
 import { Card } from "@/app/(dashboard)/components/ui/card";
 import { Badge } from "@/app/(dashboard)/components/ui/badge";
+import { BreakdownCard } from "@/app/(dashboard)/components/BreakdownCard";
 
 export default async function DashboardPage({
   searchParams,
@@ -43,6 +44,47 @@ export default async function DashboardPage({
   const timeSeries = fillMissingDays(rawTimeSeries, days, now);
   const totalWindowClicks = timeSeries.reduce((a, b) => a + b.clicks, 0);
   const avgPerDay = days > 0 ? (totalWindowClicks / days).toFixed(1) : "0";
+
+  // Breakdowns (scoped to user + window, Top 10)
+  const [rawCities, rawSources, rawDevices, rawBrowsers] = await Promise.all([
+    db
+      .select({ key: clicks.city, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .innerJoin(links, eq(clicks.linkId, links.id))
+      .where(and(eq(links.userId, session.userId), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.city)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+    db
+      .select({ key: clicks.source, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .innerJoin(links, eq(clicks.linkId, links.id))
+      .where(and(eq(links.userId, session.userId), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.source)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+    db
+      .select({ key: clicks.deviceType, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .innerJoin(links, eq(clicks.linkId, links.id))
+      .where(and(eq(links.userId, session.userId), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.deviceType)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+    db
+      .select({ key: clicks.browser, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(clicks)
+      .innerJoin(links, eq(clicks.linkId, links.id))
+      .where(and(eq(links.userId, session.userId), gte(clicks.timestamp, startDate)))
+      .groupBy(clicks.browser)
+      .orderBy(sql`count(*) desc`)
+      .limit(10),
+  ]);
+
+  const topCities = aggregateTopN(rawCities as { key: string | null; count: number }[], 10);
+  const topSources = aggregateTopN(rawSources as { key: string | null; count: number }[], 10);
+  const topDevices = aggregateTopN(rawDevices as { key: string | null; count: number }[], 10);
+  const topBrowsers = aggregateTopN(rawBrowsers as { key: string | null; count: number }[], 10);
 
   function buildDaysHref(nextDays: number) {
     const p = new URLSearchParams();
@@ -122,6 +164,37 @@ export default async function DashboardPage({
         title="Global Clicks"
         subtitle={`Clicks per day across all links · last ${days} days · ${totalWindowClicks} total`}
       />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <BreakdownCard
+          title="Top Cities"
+          description={`City breakdown · last ${days} days`}
+          rows={topCities}
+          emptyLabel="No city data yet — share your links to start tracking."
+          testIdPrefix="cities"
+        />
+        <BreakdownCard
+          title="Top Social Sources"
+          description={`Social source · last ${days} days`}
+          rows={topSources}
+          emptyLabel="No source data yet — share with utm_source or referer."
+          testIdPrefix="sources"
+        />
+        <BreakdownCard
+          title="Devices"
+          description={`Device split · last ${days} days`}
+          rows={topDevices}
+          emptyLabel="No device data yet."
+          testIdPrefix="devices"
+        />
+        <BreakdownCard
+          title="Browsers"
+          description={`Browser split · last ${days} days`}
+          rows={topBrowsers}
+          emptyLabel="No browser data yet."
+          testIdPrefix="browsers"
+        />
+      </div>
 
       {total === 0 ? (
         <Card className="p-8 text-center border-dashed">

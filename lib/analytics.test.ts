@@ -8,6 +8,7 @@ import {
   parseDaysParam,
   getStartDate,
   toDateKey,
+  aggregateTopN,
 } from "./analytics";
 
 describe("lib/analytics pure helpers", () => {
@@ -188,6 +189,56 @@ describe("lib/analytics pure helpers", () => {
       // Implementation chooses sum for safety (if DB ever duplicates)
       const val = filled.find((r) => r.date === "2026-03-10")?.clicks;
       expect(val).toBe(5);
+    });
+  });
+
+  describe("aggregateTopN", () => {
+    it("groups by key, sorts desc, limits to 10", () => {
+      const rows = [
+        { key: "Jakarta", count: 5 },
+        { key: "Bandung", count: 10 },
+        { key: "Surabaya", count: 2 },
+      ];
+      expect(aggregateTopN(rows, 2)).toEqual([
+        { key: "Bandung", count: 10 },
+        { key: "Jakarta", count: 5 },
+      ]);
+    });
+
+    it("NULL/empty key -> Unknown and sums duplicates", () => {
+      const rows = [
+        { key: null, count: 3 },
+        { key: "", count: 2 },
+        { key: "Unknown", count: 1 },
+        { key: "Jakarta", count: 4 },
+        { key: null, count: "2" as unknown as number },
+      ];
+      const res = aggregateTopN(rows, 10);
+      const unk = res.find((r) => r.key === "Unknown");
+      // null 3 + ""->Unknown 2 + Unknown 1 + null "2"->2 = 8
+      expect(unk?.count).toBe(8);
+      expect(res[0].key).toBe("Unknown");
+    });
+
+    it("handles count as string", () => {
+      const rows = [{ key: "instagram", count: "5" as unknown as number }];
+      expect(aggregateTopN(rows)[0].count).toBe(5);
+    });
+
+    it("tie-break by key locale", () => {
+      const rows = [
+        { key: "b", count: 5 },
+        { key: "a", count: 5 },
+      ];
+      expect(aggregateTopN(rows).map((r) => r.key)).toEqual(["a", "b"]);
+    });
+
+    it("sums duplicates defensively", () => {
+      const rows = [
+        { key: "mobile", count: 2 },
+        { key: "mobile", count: 3 },
+      ];
+      expect(aggregateTopN(rows)[0]).toEqual({ key: "mobile", count: 5 });
     });
   });
 });
