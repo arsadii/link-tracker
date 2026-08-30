@@ -1,69 +1,113 @@
-import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* N1b nav */}
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-5xl px-4 lg:px-6 h-14 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold tracking-tight text-foreground">Affiliate Tracker</span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="rounded-full px-4 py-2 text-xs font-medium text-foreground hover:bg-accent-soft hover:text-accent"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              Login
+            </Link>
+            <Link
+              href="/signup"
+              className="rounded-full bg-accent text-on-accent px-4 py-2 text-xs font-medium hover:bg-accent-hover shadow-sm"
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              Create link
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+      </header>
+
+      <main className="flex-1 flex flex-col">
+        {/* Hero */}
+        <section className="mx-auto w-full max-w-5xl px-4 lg:px-6 py-16 lg:py-24">
+          <div className="max-w-2xl space-y-5">
+            <p className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-medium tracking-widest uppercase text-muted">
+              Link tracker useful for affiliate marketing
+            </p>
+            <h1 className="text-balance text-3xl lg:text-4xl font-semibold tracking-tight text-foreground leading-tight">
+              Branded short links. Honest click counts.
+            </h1>
+            <p className="text-sm lg:text-base leading-6 text-muted max-w-xl">
+              Create <span className="font-mono text-foreground">/{`{slug}`}</span> for any <span className="font-mono text-foreground">https:</span> target. Every visit counts as a
+              Click <span className="font-mono text-xs text-muted">{`{ linkId, slug, timestamp }`}</span> — 3–32 chars, immutable Slug, private-IP blocked, isolated per User.
+            </p>
+            <p className="text-xs font-mono text-muted">
+              ShortUrl <span className="text-foreground">https://&lt;origin&gt;/{`{slug}`}</span>
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Link
+                href="/signup"
+                className="inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-5 h-11 text-sm font-medium hover:bg-accent-hover shadow-sm"
+              >
+                Create your first link →
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-5 h-11 text-sm font-medium text-foreground hover:bg-background"
+              >
+                View dashboard
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 3 honest features */}
+        <section className="mx-auto w-full max-w-5xl px-4 lg:px-6 pb-16">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">Immutable Slug</h3>
+              <p className="mt-1 text-xs text-muted">
+                <span className="font-mono text-foreground">^[a-z0-9]([a-z0-9-]{`{1,30}`}[a-z0-9])?$</span> · 3–32 chars, lowercase stored, reserved blocked.
+              </p>
+              <p className="mt-2 text-[11px] text-muted">Reserved: admin, api, _next, login, signup, dashboard…</p>
+            </div>
+            <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">https-only + safe</h3>
+              <p className="mt-1 text-xs text-muted">
+                <span className="font-mono text-foreground">new URL()</span> validated, <span className="font-mono text-foreground">https:</span> only, private IP ranges blocked.
+              </p>
+              <p className="mt-2 text-[11px] text-muted">Open redirect & SSRF prevented per lib/url.</p>
+            </div>
+            <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-sm">
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">Click analytics 7d / 30d</h3>
+              <p className="mt-1 text-xs text-muted">
+                Global + per-link <span className="font-mono text-foreground">fillMissingDays</span> time-series, isolated by <span className="font-mono text-foreground">userId</span>.
+              </p>
+              <p className="mt-2 text-[11px] text-muted">Total Clicks + per-day bars, no invented metrics.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* CTA band */}
+        <section className="mx-auto w-full max-w-5xl px-4 lg:px-6 pb-16">
+          <div className="rounded-[var(--radius-card)] border border-accent/20 bg-accent-soft p-6 text-center">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">Ready to shorten?</h2>
+            <p className="mt-1 text-sm text-muted">Claim a branded slug and start tracking in one click.</p>
+            <Link
+              href="/signup"
+              className="mt-4 inline-flex items-center justify-center rounded-full bg-accent text-on-accent px-5 h-10 text-sm font-medium hover:bg-accent-hover shadow-sm"
+            >
+              Create your first link
+            </Link>
+          </div>
+        </section>
       </main>
+
+      <footer className="border-t border-border bg-surface">
+        <div className="mx-auto max-w-5xl px-4 lg:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+          <span>© Affiliate Tracker · Short links for affiliates</span>
+          <span className="font-mono">
+            /{`{slug}`} → https://&lt;origin&gt;/{`{slug}`} · https-only
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }
