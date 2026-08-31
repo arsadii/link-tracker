@@ -86,13 +86,18 @@ describe("07 polish hardening – file content verification", () => {
   });
 
   it("Dashboard page clamps page > totalPages and shows empty CTA", () => {
-    const content = read("app/(dashboard)/dashboard/page.tsx");
-    expect(content).toContain("Math.min(page, totalPages)");
-    expect(content).toContain("Math.max(1, Math.ceil(total / limit))");
-    expect(content).toContain("You haven&apos;t created any links yet");
-    expect(content).toContain("Create your first short link");
-    expect(content).toContain("No clicks yet");
-    expect(content).not.toContain("mock");
+    const pageContent = read("app/(dashboard)/dashboard/page.tsx");
+    const queriesContent = read("app/(dashboard)/dashboard/lib/queries.ts");
+    const emptyContent = read("app/(dashboard)/dashboard/components/EmptyLinksState.tsx");
+    // Pagination clamping lives in the data layer (lib/queries.ts)
+    expect(queriesContent).toContain("Math.min(page, totalPages)");
+    expect(queriesContent).toContain("Math.max(1, Math.ceil(total / limit))");
+    // Empty-state copy lives in its dedicated component
+    expect(emptyContent).toContain("You haven&apos;t created any links yet");
+    expect(emptyContent).toContain("Create your first short link");
+    // Window hint is still rendered by the page
+    expect(pageContent).toContain("No clicks yet");
+    expect(pageContent).not.toContain("mock");
   });
 
   it("Dashboard detail page has honest empty state and lower() isolation", () => {
