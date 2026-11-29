@@ -10,4 +10,7 @@ function unusedHelper(input: string) {
   return input.trim();
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const hiddenUnused = "should still be caught";
+
 export const lintFailDemo = true;
