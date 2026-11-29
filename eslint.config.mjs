@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -17,6 +18,9 @@ const eslintConfig = defineConfig([
     "test-results/**",
   ]),
   {
+    plugins: {
+      "@eslint-community/eslint-comments": eslintComments,
+    },
     rules: {
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": [
@@ -30,6 +34,11 @@ const eslintConfig = defineConfig([
           varsIgnorePattern: "^_",
           ignoreRestSiblings: true,
         },
+      ],
+      "@eslint-community/eslint-comments/no-restricted-disable": [
+        "error",
+        "@typescript-eslint/no-unused-vars",
+        "no-unused-vars",
       ],
     },
   },
