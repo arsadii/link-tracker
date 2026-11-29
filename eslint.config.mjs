@@ -35,10 +35,13 @@ const eslintConfig = defineConfig([
           ignoreRestSiblings: true,
         },
       ],
+      "@eslint-community/eslint-comments/no-unlimited-disable": "error",
       "@eslint-community/eslint-comments/no-restricted-disable": [
         "error",
         "@typescript-eslint/no-unused-vars",
         "no-unused-vars",
+        "react-hooks/rules-of-hooks",
+        "react-hooks/exhaustive-deps",
       ],
     },
   },
