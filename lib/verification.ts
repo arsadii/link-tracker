@@ -19,11 +19,13 @@ export async function issueVerificationToken(userId: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashVerificationToken(token);
 
-  await db.delete(verificationTokens).where(eq(verificationTokens.userId, userId));
-  await db.insert(verificationTokens).values({
-    userId,
-    tokenHash,
-    expiresAt: new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS),
+  await db.transaction(async (tx) => {
+    await tx.delete(verificationTokens).where(eq(verificationTokens.userId, userId));
+    await tx.insert(verificationTokens).values({
+      userId,
+      tokenHash,
+      expiresAt: new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS),
+    });
   });
 
   return token;

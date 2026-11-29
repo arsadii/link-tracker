@@ -40,12 +40,17 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+const txMethods = {
+  delete: (...args: unknown[]) => (mocks.deleteFn as (...a: unknown[]) => unknown)(...args),
+  insert: (...args: unknown[]) => (mocks.insertFn as (...a: unknown[]) => unknown)(...args),
+  update: (...args: unknown[]) => (mocks.updateFn as (...a: unknown[]) => unknown)(...args),
+  select: (...args: unknown[]) => (mocks.selectFn as (...a: unknown[]) => unknown)(...args),
+};
+
 vi.mock("./db", () => ({
   db: {
-    delete: (...args: unknown[]) => (mocks.deleteFn as (...a: unknown[]) => unknown)(...args),
-    insert: (...args: unknown[]) => (mocks.insertFn as (...a: unknown[]) => unknown)(...args),
-    update: (...args: unknown[]) => (mocks.updateFn as (...a: unknown[]) => unknown)(...args),
-    select: (...args: unknown[]) => (mocks.selectFn as (...a: unknown[]) => unknown)(...args),
+    ...txMethods,
+    transaction: async (cb: (tx: typeof txMethods) => unknown) => cb(txMethods),
   },
 }));
 
