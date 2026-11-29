@@ -84,6 +84,16 @@ export type LoginFormState =
     }
   | undefined;
 
+export type ResendVerificationFormState =
+  | {
+      errors?: {
+        email?: string[];
+      };
+      message?: string;
+      success?: boolean;
+    }
+  | undefined;
+
 export type LinkFormState =
   | {
       errors?: {
