@@ -9,6 +9,10 @@ Short-link service useful for affiliate marketing where authenticated Users (mar
 **User**:
 An account that owns `Link`s. Created via public signup with `email (unique)`, `name`, `passwordHash`.
 
+**EmailVerification**:
+Confirmed ownership of a `User`'s `email`, recorded by `emailVerifiedAt` (`NULL` until confirmed). An unverified `User` cannot log in or reach the dashboard. A `VerificationToken` is single-use (claimed by `DELETE ... RETURNING`), expires after 24 hours, and is replaced when a new link is requested.
+_Avoid_: activation, confirmed email
+
 **Link**:
 A short alias that redirects to a `TargetUrl`. Owned by a `User` via `userId`. Identified by a globally unique case-insensitive `Slug`. `Slug` is immutable after creation; only `TargetUrl` is editable.
 

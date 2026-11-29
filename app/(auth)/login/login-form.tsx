@@ -69,6 +69,12 @@ export function LoginForm() {
           Sign up
         </Link>
       </p>
+
+      <p className="text-center text-xs text-muted">
+        <Link href="/verify-email" className="underline underline-offset-4 hover:text-accent">
+          Need a new verification link?
+        </Link>
+      </p>
     </form>
   );
 }

@@ -17,7 +17,26 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
+  // NULL until the User proves ownership of the email address
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
 });
+
+export const verificationTokens = pgTable(
+  "verification_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // SHA-256 of the raw token; the raw token is only ever sent in the email link
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("verification_tokens_user_id_idx").on(table.userId)],
+);
 
 export const links = pgTable(
   "links",
@@ -85,6 +104,7 @@ export const clicks = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+export type VerificationToken = typeof verificationTokens.$inferSelect;
 export type Link = typeof links.$inferSelect;
 export type NewLink = typeof links.$inferInsert;
 export type Click = typeof clicks.$inferSelect;

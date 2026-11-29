@@ -9,7 +9,13 @@ import { db } from "./db";
 import { users } from "./schema";
 import { SignupSchema, LoginSchema } from "./definitions";
 import { createSession, deleteSession } from "./session";
-import type { SignupFormState, LoginFormState } from "./definitions";
+import { issueVerificationToken } from "./verification";
+import { sendVerificationEmail } from "./verification-email";
+import type {
+  SignupFormState,
+  LoginFormState,
+  ResendVerificationFormState,
+} from "./definitions";
 
 export async function signup(
   _prevState: SignupFormState,
@@ -31,7 +37,7 @@ export async function signup(
   const { name, email, password } = validated.data;
 
   // Optimistic duplicate check for immediate feedback; DB unique constraint is still authoritative
-  const existing = await db.select().from(users).where(eq(users.email, email));
+  const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (existing.length > 0) {
     return {
       errors: { email: ["Email already exists"] },
@@ -40,13 +46,14 @@ export async function signup(
   }
 
   const hash = await bcrypt.hash(password, 10);
+  let newUserId: string | undefined;
 
   try {
     const [user] = await db.insert(users).values({ name, email, passwordHash: hash }).returning();
     if (!user) {
       return { message: "Failed to create user." };
     }
-    await createSession(user.id);
+    newUserId = user.id;
   } catch (error: unknown) {
     // Drizzle Postgres unique violation code 23505 or message contains duplicate
     const pgError = error as { code?: string; message?: string };
@@ -60,7 +67,15 @@ export async function signup(
     return { message: "Database error. Failed to create account." };
   }
 
-  redirect("/dashboard");
+  if (!newUserId) {
+    return { message: "Failed to create user." };
+  }
+
+  const token = await issueVerificationToken(newUserId);
+  await sendVerificationEmail(email, token);
+
+  // No session until the email is verified — the dashboard is gated on emailVerifiedAt.
+  redirect(`/verify-email?email=${encodeURIComponent(email)}&sent=1`);
 }
 
 export async function login(
@@ -81,7 +96,7 @@ export async function login(
 
   const { email, password } = validated.data;
 
-  const rows = await db.select().from(users).where(eq(users.email, email));
+  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
   const user = rows[0];
 
   if (!user) {
@@ -93,8 +108,48 @@ export async function login(
     return { message: "Invalid credentials." };
   }
 
+  if (!user.emailVerifiedAt) {
+    redirect(`/verify-email?email=${encodeURIComponent(email)}&unverified=1`);
+  }
+
   await createSession(user.id);
   redirect("/dashboard");
+}
+
+export async function resendVerificationEmail(
+  _prevState: ResendVerificationFormState,
+  formData: FormData,
+): Promise<ResendVerificationFormState> {
+  const validated = SignupSchema.shape.email.safeParse(formData.get("email"));
+  if (!validated.success) {
+    return {
+      errors: { email: ["Enter a valid email address."] },
+      message: "Enter a valid email address.",
+    };
+  }
+
+  const email = validated.data;
+  const rows = await db
+    .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  const user = rows[0];
+
+  // Same outcome for unknown and already-verified addresses: no account enumeration.
+  if (!user || user.emailVerifiedAt) {
+    return {
+      success: true,
+      message: "If that account needs verification, a new link is on its way.",
+    };
+  }
+
+  const token = await issueVerificationToken(user.id);
+  await sendVerificationEmail(email, token);
+  return {
+    success: true,
+    message: "Verification link sent. Check the server console for the link.",
+  };
 }
 
 export async function logout(): Promise<void> {
